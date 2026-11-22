@@ -2,7 +2,7 @@
 pkgname=linux7.3-zen
 version=7.3.5
 revision=1
-_lqx=1
+_lqx=2
 archs="x86_64"
 create_wrksrc=yes
 build_wrksrc="zen-kernel-${version}-lqx${_lqx}"
@@ -11,7 +11,7 @@ maintainer="Wizzard <retard@deadzone.lol>"
 license="GPL-2.0-only"
 homepage="https://github.com/zen-kernel/zen-kernel"
 distfiles="https://github.com/zen-kernel/zen-kernel/archive/refs/tags/v${version}-lqx${_lqx}.tar.gz"
-checksum=87a5feacd22676c9f3d823b493e569e68e4825f7a2e89dc31ce55a88b27ed99a
+checksum=1da4bceaf7b0d0e5102acefc2214a5a92fbc9f88aa1e6bfd6cd8c86025080299
 python_version=3
 patch_args="-Np1"
 
