@@ -1,6 +1,6 @@
 #
 # Automatically generated file; DO NOT EDIT.
-# Linux/x86 7.3.7-lqx1 Kernel Configuration
+# Linux/x86 7.3.8-lqx1 Kernel Configuration
 #
 CONFIG_CC_VERSION_TEXT="Ubuntu clang version 21.1.8 (6ubuntu1)"
 CONFIG_GCC_VERSION=0
@@ -10816,7 +10816,6 @@ CONFIG_RESET_CONTROLLER=y
 CONFIG_GENERIC_PHY=y
 CONFIG_GENERIC_PHY_MIPI_DPHY=y
 CONFIG_PHY_CAN_TRANSCEIVER=m
-# CONFIG_PHY_GOOGLE_USB is not set
 CONFIG_USB_LGM_PHY=m
 # CONFIG_PHY_NXP_TJA1145 is not set
 

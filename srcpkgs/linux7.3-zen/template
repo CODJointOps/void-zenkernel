@@ -1,6 +1,6 @@
 # Template file for 'linux7.3-zen'
 pkgname=linux7.3-zen
-version=7.3.7
+version=7.3.8
 revision=1
 _lqx=1
 archs="x86_64"
@@ -11,7 +11,7 @@ maintainer="Wizzard <retard@deadzone.lol>"
 license="GPL-2.0-only"
 homepage="https://github.com/zen-kernel/zen-kernel"
 distfiles="https://github.com/zen-kernel/zen-kernel/archive/refs/tags/v${version}-lqx${_lqx}.tar.gz"
-checksum=05b6c2ecc95377bf43c41027cfb4ecb77522bbc495d5df9a57f60f60541c71e3
+checksum=4293756b96ac8394104363510b679be62a6375979f352a9433f620eb6f3941cb
 python_version=3
 patch_args="-Np1"
 
