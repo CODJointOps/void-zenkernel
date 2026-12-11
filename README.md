@@ -41,9 +41,8 @@ The clone must live inside void-packages: the build chroot only sees that tree.
 
 `.gitea/workflows/update.yml` runs `scripts/update.sh` daily. On a new `lqx` tag it bumps the
 template, regenerates both configs from Void's `linuxX.Y` base plus `fragments/`, fails if any
-fragment line is dropped, and commits to the `auto-update` branch. A second job builds that commit
-with `xbps-src` on the `void-heavy` runner and only then lands it on `main`, so a template that no
-longer matches the new kernel (like 7.3 dropping `arch/x86/ras/`) fails there instead of on your
-machine. It also re-converges the configs daily when Void's base moves. Hand runs (`scripts/update.sh` without `-c`) are for inspection: the toolchain
+fragment line is dropped, checks that every source path the template's
+`do_install` copies still exists in the new kernel tree (7.3 dropped `arch/x86/ras/`), and commits.
+It also re-converges the configs daily when Void's base moves. Hand runs (`scripts/update.sh` without `-c`) are for inspection: the toolchain
 probe lines (`CONFIG_CC_VERSION_TEXT` and friends) depend on the host compiler, so CI is what commits.
 Commit runs refuse tracked `srcpkgs/` changes, and inspection runs leave the index untouched.

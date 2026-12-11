@@ -44,8 +44,7 @@ echo "tag $tag, series $series"
 archive=$work/$root.tar.gz
 [ -f "$archive" ] || download -o "$archive" "https://github.com/zen-kernel/zen-kernel/archive/refs/tags/$tag.tar.gz"
 checksum=$(sha256sum "$archive" | cut -d' ' -f1)
-[ -d "$work/$root" ] || tar -xzf "$archive" -C "$work" --wildcards \
-	"$root/Makefile" "$root/Kbuild" "$root/Kconfig" "$root/scripts/*" "$root/arch/x86/*" '*/Kconfig*'
+[ -d "$work/$root" ] || tar -xzf "$archive" -C "$work"
 
 series_dirs() { for d in srcpkgs/linux*-zen; do echo "$d"; done | sort -V; }
 
@@ -86,6 +85,7 @@ echo "base: $base_name"
 scripts/regen-config.sh "$work/$root" "$base" clang "$pkg/files/x86_64-dotconfig"
 scripts/regen-config.sh "$work/$root" "$base" gcc "$pkg/files/x86_64-dotconfig-gcc"
 xlint "$t"
+scripts/check-template.sh "$t" "$work/$root"
 
 if [ "$commit" ]; then
 	git add -A srcpkgs

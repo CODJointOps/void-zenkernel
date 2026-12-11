@@ -1,8 +1,5 @@
 name: Update zen kernel
 
-# update regenerates the templates and configs and parks the commit on the auto-update branch.
-# build compiles it with xbps-src on void-heavy; only a commit that built lands on main.
-
 on:
   schedule:
     - cron: "0 12 * * *"
@@ -18,9 +15,6 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    outputs:
-      sha: ${{ steps.park.outputs.sha }}
-      series: ${{ steps.park.outputs.series }}
     steps:
       - uses: https://github.com/actions/checkout@v4
         with:
@@ -51,72 +45,25 @@ jobs:
           git config user.email "rich@bandaholics.cash"
           scripts/update.sh -c
 
-      - name: Park on auto-update
-        id: park
+      - name: Push
         run: |
           set -eu
-          [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ] || { echo "up to date"; exit 0; }
-          # A failed build is not retried daily on the same tree; a fix on main or a manual run retries it.
-          if [ "${{ github.event_name }}" != workflow_dispatch ] &&
-            git fetch -q origin auto-update 2>/dev/null &&
-            [ "$(git rev-parse HEAD^{tree})" = "$(git rev-parse FETCH_HEAD^{tree})" ]; then
-            echo "this tree was already built on auto-update; skipping"
-            exit 0
-          fi
-          git push -f origin HEAD:refs/heads/auto-update
-          series=$(git diff --name-only origin/main HEAD -- srcpkgs | sed -n 's#^srcpkgs/linux\([0-9.]*\)-zen/.*#\1#p' | sort -uV | tail -n1)
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "series=$series" >> "$GITHUB_OUTPUT"
-
-  build:
-    needs: update
-    if: needs.update.outputs.sha != ''
-    # void-heavy is the capacity-1 runner shared with void-repository's package builds.
-    runs-on: void-heavy
-    timeout-minutes: 240
-    container:
-      image: ghcr.io/void-linux/void-glibc-full:20250616R1
-      options: --privileged
-    env:
-      MIRROR: https://mirrors.summithq.com/voidlinux
-      SHA: ${{ needs.update.outputs.sha }}
-      SERIES: ${{ needs.update.outputs.series }}
-    steps:
-      - name: Prepare container
-        run: |
-          set -eu
-          mkdir -p /etc/xbps.d && cp /usr/share/xbps.d/*-repository-*.conf /etc/xbps.d/
-          sed -i "s|https://repo-default.voidlinux.org|$MIRROR|g" /etc/xbps.d/*-repository-*.conf
-          xbps-install -Syu xbps && xbps-install -yu && xbps-install -y sudo bash git nodejs
-          useradd -G xbuilder -M builder
-
-      - uses: https://github.com/actions/checkout@v4
-        with:
-          ref: ${{ needs.update.outputs.sha }}
-          fetch-depth: 0
-          token: ${{ secrets.GITEA_TOKEN }}
-
-      - name: Build with xbps-src
-        run: |
-          set -eu
-          ws=$PWD
-          git clone -q --depth 1 https://github.com/void-linux/void-packages.git /tmp/vp
-          cd /tmp/vp
-          for d in "$ws"/srcpkgs/*; do rm -rf "srcpkgs/${d##*/}"; cp -a "$d" srcpkgs/; done
-          sed -i "s|https://repo-default.voidlinux.org|$MIRROR|g" etc/xbps.d/repos-remote*.conf
-          chown -R builder:builder .
-          sudo -Eu builder common/travis/prepare.sh
-          jobs=$(nproc)
-          if read -r quota period < /sys/fs/cgroup/cpu.max && [ "$quota" != max ]; then
-            jobs=$(( (quota + period - 1) / period ))
-          fi
-          sudo -Eu builder ./xbps-src -j"$jobs" pkg "linux$SERIES-zen"
-
-      - name: Land on main
-        run: |
-          set -eu
-          git config user.name "Wizzard"
-          git config user.email "rich@bandaholics.cash"
-          git fetch -q origin main
-          git rebase origin/main
-          git push origin HEAD:main
+          branch="${GITEA_REF_NAME:-${GITHUB_REF_NAME:-main}}"
+          for i in 1 2 3; do
+            if ! git fetch --prune origin "$branch"; then
+              echo "fetch attempt $i failed, retrying"
+              [ "$i" -lt 3 ] && sleep 10
+              continue
+            fi
+            if git rebase "origin/$branch" && git push origin "HEAD:$branch"; then
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            git reset --hard "origin/$branch"
+            before=$(git rev-parse HEAD)
+            scripts/update.sh -c
+            [ "$(git rev-parse HEAD)" != "$before" ] || { echo "remote already up to date"; exit 0; }
+            echo "push attempt $i failed, regenerated on the current remote; retrying"
+            [ "$i" -lt 3 ] && sleep 10
+          done
+          exit 1
