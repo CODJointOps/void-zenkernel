@@ -69,6 +69,7 @@ do_configure() {
 
 do_build() {
 	export LDFLAGS=
+	export KCFLAGS="${KCFLAGS} -ffile-prefix-map=${PWD}=."
 	${_make} ${makejobs} prepare
 	${_make} ${makejobs} bzImage modules
 }
@@ -136,7 +137,7 @@ do_install() {
 	mkdir -p ${hdrdest}/security/selinux
 	cp -a security/selinux/include ${hdrdest}/security/selinux
 	mkdir -p ${hdrdest}/tools/include
-	cp -a tools/include/tools ${hdrdest}/tools/include
+	cp -a tools/include/tools tools/include/uapi ${hdrdest}/tools/include
 	if [ -d arch/x86/tools ]; then
 		cp -a arch/x86/tools ${hdrdest}/arch/x86
 	fi
@@ -149,29 +150,20 @@ do_install() {
 	cp arch/x86/Makefile ${hdrdest}/arch/x86
 	cp arch/x86/kernel/asm-offsets.s ${hdrdest}/arch/x86/kernel
 
-	# Copy essential driver headers needed for external modules
-	mkdir -p ${hdrdest}/drivers
-	cp -a drivers/md ${hdrdest}/drivers/ 2>/dev/null || true
-	cp -a drivers/media ${hdrdest}/drivers/ 2>/dev/null || true
-
-	# Copy networking headers
-	mkdir -p ${hdrdest}/net
-	cp -a net/mac80211 ${hdrdest}/net/ 2>/dev/null || true
-
-	# Copy filesystem headers for external filesystems (e.g., aufs)
-	mkdir -p ${hdrdest}/fs
-	cp -a fs/xfs ${hdrdest}/fs/ 2>/dev/null || true
+	# Headers for out-of-tree modules (lirc, dvb, aufs, wireless), as Void ships them.
+	for i in pci/bt8xx pci/cx88 pci/saa7134 usb/em28xx usb/pwc usb/dvb-usb \
+		i2c i2c/cx25840 dvb-frontends tuners; do
+		mkdir -p ${hdrdest}/drivers/media/${i}
+		cp -a drivers/media/${i}/*.h ${hdrdest}/drivers/media/${i}
+	done
+	mkdir -p ${hdrdest}/drivers/md ${hdrdest}/net/mac80211 ${hdrdest}/fs/xfs/libxfs
+	cp drivers/md/*.h ${hdrdest}/drivers/md
+	cp net/mac80211/*.h ${hdrdest}/net/mac80211
+	cp fs/xfs/libxfs/xfs_sb.h ${hdrdest}/fs/xfs/libxfs
 
 	# Add objtool binary, needed to build external modules with dkms
 	mkdir -p ${hdrdest}/tools/objtool
 	cp tools/objtool/objtool ${hdrdest}/tools/objtool
-
-	for arch in alpha avr32 blackfin cris frv h8300 \
-		ia64 s* um v850 xtensa arm* m* p*; do
-		rm -rf ${hdrdest}/arch/${arch}
-	done
-	mkdir -p ${hdrdest}/arch/x86/ras
-	cp -a arch/x86/ras/Kconfig ${hdrdest}/arch/x86/ras/Kconfig
 
 	msg_normal "$pkgver: extracting debug info and compressing modules, please wait...\n"
 	install -Dm644 vmlinux ${DESTDIR}/usr/lib/debug/boot/vmlinux-${_kernver}
